@@ -5,3 +5,6 @@ node_modules/**
 .vscode-test/**
 package-lock.json
 examples/**
+CLAUDE.md
+CLAUDE.local.md
+.claude/**
