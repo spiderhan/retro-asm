@@ -6,6 +6,7 @@
 * To try changing memory: put a breakpoint on the line marked  <== BREAK HERE,
 * right-click it, Edit Breakpoint, Hit Count, type 1. Debug it, and when it stops
 * type   @SCORE = >0500   in the Debug Console. Press Continue: the digit becomes 5.
+* Afterwards remove that breakpoint: with a hit count of 1 it stops once and never again.
         DEF   START
         REF   VSBW,VSBR,VMBW,VMBR
         AORG  >A000

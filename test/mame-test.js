@@ -33,6 +33,8 @@ const ok = (name, cond, extra) => { if (!cond) { fails++; console.log('FAIL', na
         else if (l.startsWith('mem ')) c.write('mem 0200123402\n');
         else if (l === 'go') { c.write('ok\n'); setTimeout(() => c.write('stopped A008\n'), 20); }
         else if (l === 'bad') c.write('err something plain\n');
+        else if (l.startsWith('key ') || l === 'keysoff') { c.keys = (c.keys || []).concat(l); c.write('ok\n'); }
+        else if (l === 'keys?') c.write('ok ' + (c.keys || []).join('|') + '\n');
         else c.write('ok\n');
       }
     });
@@ -47,6 +49,8 @@ const ok = (name, cond, extra) => { if (!cond) { fails++; console.log('FAIL', na
   ok('memory comes back as bytes', m.length === 5 && m[2] === 0x12, [...m]);
   await link.go();
   ok('a stop is heard after go', (await link.stopped(3)) === 0xA008);
+  await link.key('q', true); await link.key('joyleft', false); await link.keysOff();
+  ok('keys are sent as key NAME 1 or 0', (await link.ask('keys?')) === 'ok key q 1|key joyleft 0|keysoff');
   let msg = ''; try { await link.ask('bad'); } catch (e) { msg = e.message; }
   ok('an err line becomes an error with the plain words', msg === 'something plain', msg);
   let gaveUp = false;

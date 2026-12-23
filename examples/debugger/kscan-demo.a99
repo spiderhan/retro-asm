@@ -1,7 +1,10 @@
 * KSCAN demo (made up for testing the debugger).
 * Shows PRESS A KEY, then writes each key you press on the next row.
 * Try it: debug it, set a breakpoint on the line marked  <== BREAK HERE,
-* press Continue, then press a letter in the MAME window.
+* press Continue, click the picture in the TI screen panel beside your code, then press a letter.
+* Each press stops once, because the program waits for the key to be let go before it looks again.
+* (Without that wait, Continue would stop on the same line again and again: the TI only looks at
+* the keyboard 60 times a second, so for a moment after Continue it still sees the key held.)
         DEF   START
         REF   VSBW,VMBW,KSCAN
         AORG  >A000
@@ -23,6 +26,13 @@ LOOP    CLR   R0
 
         LI    R0,>0040          ; screen position 64 (third row)
         BLWP  @VSBW             ; <== BREAK HERE (a key was pressed; R1 holds it)
+
+WAIT    CLR   R0                ; now wait until the key is let go,
+        MOVB  R0,@>8374         ; so each press is shown (and stops) once
+        BLWP  @KSCAN
+        MOVB  @>8375,R1
+        CB    R1,@NONE
+        JNE   WAIT              ; still held: look again
         JMP   LOOP
 
 NONE    BYTE  >FF

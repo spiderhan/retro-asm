@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.31.4
+
+Keys while debugging a TI-99/4A program. In `kscan-demo.a99`, the first key press stopped at the breakpoint, but after that Continue seemed to do nothing and no other key got through.
+
+- **Why:** the TI in MAME looks at the keyboard 60 times a second, and its clock stands still while the program is stopped. The demo's breakpoint was on a line that runs for as long as a key is held. So after Continue the program came round to that line again before the TI could see the key let go, and stopped again, every time.
+- **Fix: `kscan-demo.a99` now waits for the key to be let go** before it looks for the next one, as a real program should. Each press now stops once. The README explains this under **Keys and breakpoints**.
+- **New: type in the TI screen panel.** Click the picture and your keys are the TI's keys, so you don't have to find MAME's window (its debug window takes the keyboard at every stop). Alt is FCTN. The arrow keys and Tab are joystick 1 and its fire button.
+- **Correction to 0.31.3's notes:** nothing was wrong with breakpoints themselves in this case. The debugger did stop every time; it was the program coming straight back to the same line.
+- **Tested:** all the test suites, with new checks for the keys. In a real MAME (0.264, on Linux, with a made-up stand-in for the console ROM): the old demo stops again on every Continue, and the new one stops once for each press, eight presses in a row typed through the panel's route and six typed on the real keyboard into MAME's window. Every key name the panel can send is known to that MAME.
+- **Tried by hand on Windows,** in real VS Code with MAME and the real TI ROMs: the TI screen panel, a stop for each key typed in MAME's window, and typing in the panel.
+- **Not tested:** Alt as the FCTN key in the panel (Alt may open VS Code's menu there). The joystick keys were only checked as far as MAME accepting them.
+
+## 0.31.3
+
+Three things that made the TI-99/4A debugger feel out of step.
+
+- **New: the TI screen panel.** While you step through a program, the TI's screen is shown beside your code. It is drawn from the TI's own video memory every time the program stops, so it is right after every step. MAME only redraws its own window while the program is running, so when stepping, that window lagged behind the code. The panel also follows along while the program runs. It draws all four screen modes and sprites. Switch it off with `retroAsm.debug.showScreen`. **Run in MAME** doesn't open it.
+- **A skipped breakpoint now says why.** A breakpoint with a condition or a hit count that isn't met was passed in silence, which looked like a broken debugger (a hit count of 1 stops once and never again). The Debug Console now says so, once for each breakpoint, and how to make it stop every time.
+- **Fix: Step Over and Step Out could lose their place.** Adding or removing a breakpoint while one was still running took away the spot where it was going to stop, so the program ran on.
+- `examples/debugger/memory-demo.a99` now reminds you to remove its hit-count breakpoint afterwards.
+- **Tested:** all the test suites, with new checks for the panel, the message and the fix. Also run in a real MAME (0.264, on Linux) with a made-up stand-in for the console ROM: stepping, breakpoints, Step Into, Step Over, Step Out, Pause and changing breakpoints while running. The panel's picture was compared with MAME's own, dot for dot, in graphics, bitmap, text and multicolour modes, with sprites: no differences.
+- **Not tested:** the real TI ROMs, MAME on Windows, and the panel inside real VS Code.
+
 ## 0.31.2
 
 A check of the Spectrum and Next files against the sjasmplus 1.24 manual found many directives missing. Each one gave a "check the spelling" warning on correct code.
