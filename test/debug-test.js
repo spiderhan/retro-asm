@@ -175,9 +175,12 @@ class FakeLink extends EventEmitter {
     await c2('continue', { threadId: 1 }); await ev2('stopped');
     const f2 = (await c2('stackTrace', { threadId: 1 })).body.stackFrames[0];
     await c2('disconnect', {});
+    res2 = out2.filter(m => m.event === 'output' && /didn't stop/.test(m.body.output));
     return { verified: r2.body.breakpoints[0].verified, message: r2.body.breakpoints[0].message, line: f2.line };
   };
+  let res2 = [];
   let res = await run2('R1 = 0');
+  assert.strictEqual(res2.length, 0, 'nothing is said when it stops');
   assert.strictEqual(res.line, 7, 'a condition that is true stops there');
   res = await run2('R1 = 5');
   assert.strictEqual(res.line, 5, 'a condition that is false runs on (to the JMP loop)');
@@ -187,6 +190,7 @@ class FakeLink extends EventEmitter {
   assert.strictEqual(res.line, 7, 'a word in memory can be used');
   res = await run2(null, '2');
   assert.strictEqual(res.line, 5, 'a hit count of 2 does not stop the first time');
+  assert.ok(res2.length === 1 && /line 7/.test(res2[0].body.output), 'a skipped breakpoint is mentioned once');
   res = await run2(null, '1');
   assert.strictEqual(res.line, 7, 'a hit count of 1 stops the first time');
   res = await run2('R1 = ');
@@ -202,6 +206,48 @@ class FakeLink extends EventEmitter {
     await s3.handleMessage({ type: 'request', seq: 2, command: 'launch', arguments: {} });
     assert.strictEqual(l3.pc, 0xA004, 'ran the start-up code and stopped at your first instruction');
     assert.strictEqual(l3.armed.size, 0, 'the temporary breakpoint is gone');
+  }
+
+  // ---- the TI screen: sent at every stop, and a mistake there never stops the debugging ----
+  {
+    const l4 = new FakeLink(); let reads = 0, broken = false;
+    l4.vdp = async () => { reads++; if (broken) throw new Error('no video chip'); return { regs: Buffer.alloc(8), vram: Buffer.alloc(16384) }; };
+    const s4 = new DebugSession({ prepare: async () => ({ parsed }), launchMame: async () => { setTimeout(() => l4.ping(), 1); return { link: l4, kill() {} }; } });
+    s4.watchScreen = true;
+    const shots = [], said = []; s4.on('screen', m => shots.push(m.state)); s4.on('message', m => { if (m.event) said.push(m); });
+    const ask = async (command, args) => { await s4.handleMessage({ type: 'request', seq: 1, command, arguments: args || {} }); await new Promise(r => setTimeout(r, 60)); };
+    await ask('initialize'); await ask('launch'); await ask('configurationDone');
+    assert.deepStrictEqual(shots, ['stopped'], 'the screen comes with the first stop');
+    await ask('stepIn'); assert.deepStrictEqual(shots, ['stopped', 'stopped'], 'and with every step');
+    broken = true; await ask('stepIn'); const n = reads; await ask('stepIn');
+    assert.strictEqual(reads, n, 'after a failure it is not asked for again');
+    assert.strictEqual(said.filter(m => m.event === 'stopped').length, 4, 'the steps still stop');
+    assert.strictEqual(said.filter(m => m.event === 'output' && /TI screen panel is off/.test(m.body.output)).length, 1, 'and it is said once');
+
+    // changing a breakpoint while a Step Over runs must not lose the place it will stop
+    const l5 = new FakeLink(); l5.go = async () => 'ok';                 // "running" until we say so
+    const s5 = new DebugSession({ prepare: async () => ({ parsed }), launchMame: async () => { setTimeout(() => l5.ping(), 1); return { link: l5, kill() {} }; } });
+    s5.on('message', () => {});
+    const ask5 = async (command, args) => { await s5.handleMessage({ type: 'request', seq: 1, command, arguments: args || {} }); await new Promise(r => setTimeout(r, 20)); };
+    await ask5('initialize'); await ask5('launch'); await ask5('configurationDone'); await ask5('stepIn');
+    await ask5('next'); assert.ok(l5.armed.has(0xA008), 'Step Over will stop after the BL');
+    await ask5('setBreakpoints', { source: { path: main }, breakpoints: [{ line: 7 }] });
+    assert.ok(l5.armed.has(0xA008) && l5.armed.has(0xA00C), 'and still will after a breakpoint is added');
+    l5.pc = 0xA008; l5.ping(); await new Promise(r => setTimeout(r, 20)); await ask5('stepIn');
+    assert.ok(!l5.armed.has(0xA008), 'the temporary one goes afterwards');
+    // keys typed in the TI screen panel are passed on, and a key MAME doesn't know is said once and breaks nothing
+    const l6 = new FakeLink(); const keys = [];
+    l6.key = async (id, d) => { if (id === 'bad') throw new Error('no such key'); keys.push(id + (d ? '+' : '-')); }; l6.keysOff = async () => { keys.push('off'); };
+    const s6 = new DebugSession({ prepare: async () => ({ parsed }), launchMame: async () => { setTimeout(() => l6.ping(), 1); return { link: l6, kill() {} }; } });
+    const said6 = []; s6.on('message', m => { if (m.event === 'output') said6.push(m.body.output); });
+    await s6.key('a', true);                                   // before MAME is there: ignored
+    await s6.handleMessage({ type: 'request', seq: 1, command: 'initialize', arguments: {} }); await s6.handleMessage({ type: 'request', seq: 2, command: 'launch', arguments: {} });
+    await s6.key('a', true); await s6.key('a', false); await s6.key(); await s6.key('bad', true); await s6.key('bad', true);
+    assert.deepStrictEqual(keys, ['a+', 'a-', 'off'], 'key down, key up and "let go of everything" reach MAME');
+    assert.strictEqual(said6.filter(t => /could not press that key/.test(t)).length, 1, 'a key MAME does not know is said once');
+    await s6.handleMessage({ type: 'request', seq: 3, command: 'disconnect', arguments: {} }); await s6.key('a', true);
+    assert.strictEqual(keys.length, 3, 'nothing is sent after the end');
+    await ask('disconnect'); await ask5('disconnect');
   }
 
   await call('disconnect', {});

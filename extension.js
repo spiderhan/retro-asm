@@ -28,6 +28,8 @@ const GU = require('./lib/blocks-upgrade');
 const SNDH = require('./lib/sound-html');
 const SCR = require('./lib/screen');
 const SCRH = require('./lib/screen-html');
+const TS = require('./lib/tiscreen');
+const TSH = require('./lib/tiscreen-html');
 const PL = require('./lib/pixellink');
 const MH = require('./lib/markerhover');
 const DEC = require('./lib/decoders');
@@ -2163,9 +2165,43 @@ const debugConfigProvider = {
   }
 };
 
+// The TI's screen beside your code while you debug (drawn from its video memory at every stop).
+let tiScreen = null;      // { panel, last }
+
+function showTiScreen(m) {
+  const pic = TS.draw(m.vram, m.regs);
+  const msg = { type: 'state', state: m.state === 'running' ? 'Running' : 'Stopped: this is the screen right now', about: pic.on ? 'Screen mode: ' + TS.MODE_NAMES[pic.mode] + '.' : 'The program has the screen switched off.', pixels: Buffer.from(pic.pixels).toString('base64') };
+  if (!tiScreen) {
+    const panel = vscode.window.createWebviewPanel('retroAsm.tiScreen', 'TI screen', { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [] });
+    const mine = tiScreen = { panel, last: null };
+    panel.webview.onDidReceiveMessage((r) => {
+      if (!r) return;
+      if (r.type === 'ready' && mine.last) panel.webview.postMessage(mine.last);
+      // keys typed in the panel go to the TI (only names we know: nothing else is passed on to MAME)
+      else if (r.type === 'key' && mine.session && TS.KEY_NAMES.has(r.id)) mine.session.key(r.id, !!r.down);
+      else if (r.type === 'keysoff' && mine.session) mine.session.key();
+    });
+    panel.onDidDispose(() => { if (tiScreen === mine) tiScreen = null; mine.closed = true; if (mine.session) { mine.session.watchScreen = false; mine.session.key(); } });
+    panel.webview.html = TSH.page(nonce(), panel.webview.cspSource);
+  }
+  tiScreen.last = msg;
+  tiScreen.panel.webview.postMessage(msg);
+}
+
+function endTiScreen() {
+  if (!tiScreen) return;
+  tiScreen.last = { type: 'state', state: 'Finished: this is the last screen', about: '' };
+  tiScreen.panel.webview.postMessage(tiScreen.last);
+}
+
 const debugAdapterFactory = {
-  createDebugAdapterDescriptor() {
+  createDebugAdapterDescriptor(vsSession) {
     const session = new DBG.DebugSession({ prepare: debugPrepare, launchMame: debugLaunchMame });
+    // only when you are stepping: "Run in MAME" just plays the program, and MAME's own window is right then
+    const stepping = !(vsSession && vsSession.configuration && vsSession.configuration.stopOnEntry === false);
+    session.watchScreen = stepping && cfg().get('debug.showScreen') !== false;
+    session.on('screen', (m) => { try { showTiScreen(m); if (tiScreen) tiScreen.session = session; } catch (e) { session.watchScreen = false; output.appendLine('TI screen: ' + (e.stack || e.message)); } });
+    session.on('screen-end', () => { if (tiScreen && tiScreen.session === session) endTiScreen(); });
     const sent = new vscode.EventEmitter();
     session.on('message', (m) => sent.fire(m));
     return new vscode.DebugAdapterInlineImplementation({

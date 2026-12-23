@@ -9,6 +9,9 @@
 --   hello              -> ok      (start: the machine is allowed to boot and the program is loaded)
 --   regs               -> regs PC=A000 WP=8300 ST=0000 R0=0000 ... R15=0000   (all in hex)
 --   mem ADDR LEN       -> mem 0200123402010005...                             (ADDR and LEN in hex)
+--   vdp                -> vdp 00E0...(8 registers) 0011...(16K of video memory)    (all in hex)
+--   key NAME 1|0       -> ok        (hold a TI key down, or let it go: a, 1, space, enter, shift, ctrl, fctn, joyleft...)
+--   keysoff            -> ok        (let go of every key held that way)
 --   setreg NAME VALUE  -> ok        (change R0-R15, WP or ST while stopped; VALUE in hex)
 --   poke ADDR HEX      -> ok        (write bytes into memory while stopped)
 --   bp ADDR / bpclr ADDR / step / go / pause / quit  -> ok
@@ -99,6 +102,55 @@ local function set_break(a)
   return n
 end
 
+-- The video chip's eight registers and its 16K of memory. Reading them this way changes nothing in the
+-- machine (the chip's own address counter is left alone).
+local vdpRegs, vdpMem
+local function read_vdp()
+  if not vdpMem then
+    local dev = manager.machine.devices[":vdp"]
+    if not dev or not dev.spaces["vram"] then error("could not find the video chip in this MAME") end
+    vdpRegs = {}
+    for i = 0, 7 do
+      local id = dev.items["0/m_Regs[" .. i .. "]"]
+      if not id then error("could not find the video chip's registers in this MAME") end
+      vdpRegs[i] = emu.item(id)
+    end
+    vdpMem = dev.spaces["vram"]
+  end
+  local r, m = {}, {}
+  for i = 0, 7 do r[i + 1] = string.format("%02X", vdpRegs[i]:read(0) & 0xFF) end
+  for a = 0, 0x3FFF do m[a + 1] = string.format("%02X", vdpMem:read_u8(a)) end
+  return table.concat(r), table.concat(m)
+end
+
+-- Pressing the TI's keys from the extension, so you can type beside your code instead of in MAME's
+-- window (MAME's debug window takes the keyboard at every stop). MAME passes key changes to the TI
+-- once a frame, like the real keyboard. The keys are found by the first word of MAME's name
+-- for each one ("q  Q" is q, "= + QUIT" is =, "P1 Left" is joyleft).
+local keyMap
+local held = {}
+local function key_field(id)
+  if not keyMap then
+    keyMap = {}
+    for tag, port in pairs(manager.machine.ioport.ports) do
+      for name, fld in pairs(port.fields) do
+        local low = name:lower()
+        if tag:match(":COL%d$") then
+          local first = low:match("^(%S+)")
+          if first and first ~= "keyboard" then keyMap[first] = fld end
+        elseif tag:match("JOY1$") then
+          if low:find("button") then keyMap["joyfire"] = fld
+          else
+            local dir = low:match("(%a+)$")
+            if dir then keyMap["joy" .. dir] = fld end
+          end
+        end
+      end
+    end
+  end
+  return keyMap[id]
+end
+
 local function handle(line)
   local cmd, rest = line:match("^(%S+)%s*(.*)$")
   if cmd == "hello" then
@@ -112,6 +164,21 @@ local function handle(line)
     local a, n = rest:match("^(%x+)%s+(%x+)$")
     a, n = tonumber(a, 16), tonumber(n, 16)
     send("mem " .. read_bytes(a, n):upper())
+  elseif cmd == "vdp" then
+    local r, m = read_vdp()
+    send("vdp " .. r .. " " .. m)
+  elseif cmd == "key" then
+    local id, v = rest:match("^(%S+)%s+([01])$")
+    if not id then error("key needs a key name and 1 (down) or 0 (up)") end
+    local fld = key_field(id)
+    if not fld then error("this MAME has no TI key called '" .. id .. "'") end
+    fld:set_value(tonumber(v))
+    held[id] = (v == "1") or nil
+    send("ok")
+  elseif cmd == "keysoff" then
+    for id in pairs(held) do key_field(id):set_value(0) end
+    held = {}
+    send("ok")
   elseif cmd == "setreg" then
     local name, v = rest:match("^(%S+)%s+(%x+)$")
     if not name then error("setreg needs a register name and a hex value") end
