@@ -42,6 +42,8 @@ const DBG = require('./lib/debug');
 const MAME = require('./lib/mame');
 const U99 = require('./lib/utils99');
 const T = require('./lib/tools');
+const EX = require('./lib/examples');
+const HELP = require('./lib/help');
 
 const LANG = 'retroasm';
 const BASIC_LANG = 'bbcbasic';        // BBC BASIC listings: only the [ ] parts are read, as BBC assembly
@@ -2328,6 +2330,143 @@ function cmdReload() {
 }
 
 // ---------------------------------------------------------------------------
+// examples, the quick start and the "What can I do?" list
+// ---------------------------------------------------------------------------
+const examplesDir = () => path.join(extensionPath, 'examples');
+let exampleList = null;
+const examples = () => exampleList || (exampleList = EX.load(examplesDir()));
+
+/** The chip of the file you are in: a chip id, 'bbcbasic' for a BASIC listing, or null when there is none. */
+function currentChip() {
+  const ed = vscode.window.activeTextEditor;
+  if (ed && isBasic(ed.document)) return 'bbcbasic';
+  let file = ed && isOurs(ed.document) ? keyOf(ed.document) : null;
+  // the focus may be on a help page or a notes file: stay with the last assembly file while it is open
+  if (!file && panelFile && vscode.workspace.textDocuments.some(d => isOurs(d) && keyOf(d) === panelFile)) file = panelFile;
+  const D = file ? dialectForPath(file) : null;
+  return D ? D.id : null;
+}
+
+let tourFolder = null;     // with no folder open: the one you chose for the tour, so it only asks once
+
+/** Put a red dot on a line, unless one is there already. */
+function addDot(uri, line) {
+  if (!vscode.debug || !vscode.debug.addBreakpoints || EX.hasDot(vscode.debug.breakpoints, uri.fsPath, line)) return;
+  vscode.debug.addBreakpoints([new vscode.SourceBreakpoint(new vscode.Location(uri, new vscode.Position(line, 0)))]);
+}
+
+/** opts (from a tour button): { tour: step name, at: words on the line to go to, dot: true to put a red dot there, then: a command to run there } */
+async function cmdOpenExample(id, opts) {
+  const tour = opts && typeof opts.tour === 'string' ? opts : null;
+  let example = typeof id === 'string' ? examples().find(e => e.id === id) : null;
+  if (!example) {
+    const chip = currentChip();
+    const pick = await vscode.window.showQuickPick(EX.pickItems(examples(), chip === 'bbcbasic' ? 'bbc' : chip), { placeHolder: 'Which example? A copy is put in your folder for you to change.' });
+    if (!pick) return false;
+    example = pick.example;
+  }
+  const first = (vscode.workspace.workspaceFolders || []).find(w => w.uri.scheme === 'file');
+  let root = first ? first.uri.fsPath : tour ? tourFolder : null;
+  if (!root) {
+    const chosen = await vscode.window.showOpenDialog({ canSelectFiles: false, canSelectFolders: true, canSelectMany: false, openLabel: 'Put the examples here' });
+    if (!chosen || !chosen.length) return false;
+    root = chosen[0].fsPath;
+    if (tour) tourFolder = root;
+  }
+  const plan = EX.copyPlan(example, examplesDir(), root, fs.existsSync);
+  try {
+    for (const f of plan.files) {
+      if (f.exists) continue;
+      fs.mkdirSync(path.dirname(f.to), { recursive: true });
+      fs.copyFileSync(f.from, f.to, fs.constants.COPYFILE_EXCL);
+    }
+  } catch (e) { vscode.window.showWarningMessage('Retro ASM: the example could not be copied: ' + e.message); return false; }
+  forgetSkool();       // the example may have brought its own .skool file
+  let doc = await vscode.workspace.openTextDocument(vscode.Uri.file(plan.main));
+  // VS Code doesn't hand .asm files to this extension by itself
+  if (/\.asm$/i.test(plan.main) && !isOurs(doc) && vscode.languages.setTextDocumentLanguage) doc = await vscode.languages.setTextDocumentLanguage(doc, LANG);
+  const show = { preview: false };
+  let line = 0;
+  if (tour) {
+    // beside the tour page, so the next step is still in view
+    line = EX.findLine(doc.getText ? doc.getText() : fs.readFileSync(plan.main, 'utf8'), tour.at);
+    show.viewColumn = vscode.ViewColumn.Beside;
+    show.selection = new vscode.Range(line, 0, line, 0);
+  }
+  const editor = await vscode.window.showTextDocument(doc, show);
+  if (tour) {
+    if (editor && editor.revealRange) editor.revealRange(show.selection, vscode.TextEditorRevealType.InCenter);
+    if (tour.dot === true) addDot(doc.uri, line);      // before the command, so a debugger started by it sees the dot
+    if (EX.THEN.includes(tour.then)) await vscode.commands.executeCommand(tour.then);
+    await vscode.commands.executeCommand('setContext', 'retroAsm.tourDone.' + tour.tour, true);     // ticks the step off
+  }
+  return plan.main;
+}
+
+// ---------------------------------------------------------------------------
+// the tour (the steps are in package.json, under "walkthroughs")
+// ---------------------------------------------------------------------------
+function cmdTour() {
+  const pkg = (extContext.extension && extContext.extension.packageJSON) || JSON.parse(fs.readFileSync(path.join(extensionPath, 'package.json'), 'utf8'));
+  return vscode.commands.executeCommand('workbench.action.openWalkthrough', `${pkg.publisher}.${pkg.name}#retroAsm.tour`, false);
+}
+
+/** Once ever, ask a new user if they would like the tour. */
+async function offerTour(context) {
+  const state = context.globalState;
+  if (!state || state.get('retroAsm.tourOffered')) return false;
+  await state.update('retroAsm.tourOffered', true);      // before asking, so closing the message counts too
+  const pick = await vscode.window.showInformationMessage('New to Retro ASM? Take the tour: about two minutes.', 'Take the tour', 'Not now');
+  if (pick === 'Take the tour') await cmdTour();
+  return true;
+}
+
+async function cmdOpenQuickStart() {
+  await showHelp('Quick start', fs.readFileSync(path.join(extensionPath, 'QUICKSTART.md'), 'utf8'));
+}
+
+class HelpPanel {
+  constructor() { this.changed = new vscode.EventEmitter(); this.onDidChangeTreeData = this.changed.event; this.chip = null; }
+  /** Draw it again, but only when the file you are in is for another computer. */
+  follow() { if (currentChip() !== this.chip) this.changed.fire(); }
+  getChildren(node) {
+    if (node) return node.lines || [];
+    this.chip = currentChip();
+    try {
+      const list = HELP.helpFor(this.chip, process.platform === 'darwin', examples());
+      for (const g of list) {
+        if (!g.lines) g.id = g.label;
+        else for (const l of g.lines) l.id = g.label + '/' + l.label;
+      }
+      return list;
+    }
+    catch (e) { output.appendLine('Help list: ' + (e.stack || e.message)); return []; }
+  }
+  getTreeItem(node) {
+    const t = new vscode.TreeItem(node.label, node.lines ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.None);
+    t.id = node.lines ? node.label : node.id;
+    if (node.lines) { t.iconPath = new vscode.ThemeIcon(node.icon); return t; }
+    if (node.description) t.description = node.description;
+    t.tooltip = node.tooltip;
+    t.command = { title: node.label, command: 'retroAsm.helpRun', arguments: [node] };
+    return t;
+  }
+}
+
+/** A click on a help line: do it, or say how. */
+async function cmdHelpRun(line) {
+  if (!line.command) { vscode.window.showInformationMessage(line.tooltip); return; }
+  if (line.needsFile) {
+    const ed = vscode.window.activeTextEditor;
+    if (!ed || !(isOurs(ed.document) || isBasic(ed.document))) { vscode.window.showInformationMessage('Click in your assembly file first. ' + line.tooltip); return; }
+  }
+  // VS Code's own editor commands need the cursor to be in the code, not in the side panel
+  if (line.command.startsWith('editor.')) await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
+  await vscode.commands.executeCommand(line.command, ...line.args);
+  if (line.say) vscode.window.showInformationMessage(line.tooltip);
+}
+
+// ---------------------------------------------------------------------------
 // the side panel (the chip icon on the left-hand bar)
 // Worked out from your code and the chip files only: nothing is sent anywhere, no AI.
 // ---------------------------------------------------------------------------
@@ -2507,6 +2646,7 @@ function registerNodes(file) {
 }
 
 const panels = {
+  help: new HelpPanel(),
   line: new WebPanel('This line', lineHtml),
   registers: new TreePanel(registerNodes),
   map: new WebPanel('Memory map', mapHtml),
@@ -2516,7 +2656,7 @@ const panels = {
 
 function refreshPanels() {
   if (panelTimer) clearTimeout(panelTimer);
-  panelTimer = setTimeout(() => { panelTimer = null; panels.line.refresh(); panels.registers.refresh(); panels.map.refresh(); panels.project.refresh(); panels.hardware.refresh(); }, 300);
+  panelTimer = setTimeout(() => { panelTimer = null; panels.help.follow(); panels.line.refresh(); panels.registers.refresh(); panels.map.refresh(); panels.project.refresh(); panels.hardware.refresh(); }, 300);
 }
 function refreshLinePanel() {
   if (lineTimer) clearTimeout(lineTimer);
@@ -2752,7 +2892,13 @@ function activate(context) {
     vscode.window.onDidChangeTextEditorSelection((e) => { if (isOurs(e.textEditor.document)) refreshLinePanel(); }),
     vscode.window.registerWebviewViewProvider('retroAsm.thisLine', panels.line),
     vscode.window.registerWebviewViewProvider('retroAsm.memoryMap', panels.map),
+    vscode.window.registerTreeDataProvider('retroAsm.help', panels.help),
     vscode.window.registerTreeDataProvider('retroAsm.project', panels.project),
+    vscode.commands.registerCommand('retroAsm.help', () => vscode.commands.executeCommand('retroAsm.help.focus')),
+    vscode.commands.registerCommand('retroAsm.helpRun', cmdHelpRun),
+    vscode.commands.registerCommand('retroAsm.openExample', cmdOpenExample),
+    vscode.commands.registerCommand('retroAsm.openQuickStart', cmdOpenQuickStart),
+    vscode.commands.registerCommand('retroAsm.tour', cmdTour),
     vscode.window.registerTreeDataProvider('retroAsm.registers', panels.registers),
     vscode.window.registerTreeDataProvider('retroAsm.hardware', panels.hardware),
     vscode.commands.registerCommand('retroAsm.panel.goto', panelGoto),
@@ -2800,8 +2946,9 @@ function activate(context) {
   for (const doc of vscode.workspace.textDocuments) syncDoc(doc);
   refreshEverything();
   scanWorkspace();
+  offerTour(context).catch((e) => output.appendLine('Tour: ' + e.message));
   // for the tests: what the side panel would show for the file it is following
-  return { screenNow: () => sendScreen(), soundNow: () => sendSound(), spriteNow: () => sendSprite(), spriteMessage: (m) => onSpriteMessage(m), panelNow: () => { const f = panelTarget(); return { file: f, line: panelLine, thisLine: lineHtml(f), registers: registerNodes(f), memoryMap: mapHtml(f), project: projectNodes(f), hardware: hardwareNodes(f) }; } };
+  return { offerTour, screenNow: () => sendScreen(), soundNow: () => sendSound(), spriteNow: () => sendSprite(), spriteMessage: (m) => onSpriteMessage(m), panelNow: () => { const f = panelTarget(); return { file: f, line: panelLine, thisLine: lineHtml(f), registers: registerNodes(f), memoryMap: mapHtml(f), project: projectNodes(f), hardware: hardwareNodes(f) }; } };
 }
 
 function deactivate() { stopPixelEditor(); if (spriteTimer) clearTimeout(spriteTimer); if (checkTimer) clearTimeout(checkTimer); if (panelTimer) clearTimeout(panelTimer); if (lineTimer) clearTimeout(lineTimer); }

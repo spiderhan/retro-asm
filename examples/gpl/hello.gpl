@@ -1,0 +1,33 @@
+* A made-up GPL program for the TI-99/4A (for trying Retro ASM).
+* It clears the screen, writes a greeting and waits for a key.
+*
+* Try it:
+*   - Hold the mouse over any command, and over V@, @ and >20.
+*   - Right-click, "Explain these lines in plain English".
+*   - F12 on BEEP or SHAPE goes to it. Alt+Left (Ctrl+- on a Mac) comes back.
+*   - "Retro ASM: Build" makes a GROM image with xga99 (needs Python).
+
+        GROM 6
+        AORG >0000
+
+        BYTE >AA,>01,>00
+START   ALL  >20                  ; Fill the screen with spaces
+        BACK >04                  ; Dark blue backdrop
+        MOVE >0008,G@SHAPE,V@>0900  ; Copy a drawing into video memory
+        FMT
+        ROW  >02
+        COL  >05
+        HTEXT 'HELLO FROM GPL'
+        FEND
+        CALL BEEP
+WAIT    SCAN                      ; Look at the keyboard
+        BR   WAIT                 ; No new key: look again
+        B    START
+
+* BEEP: play a short sound.
+BEEP    I/O  >00,SOUND
+        RTN
+
+SHAPE   BYTE >18,>3C,>7E,>FF,>FF,>7E,>3C,>18
+SOUND   BYTE >03,>9F,>BF,>DF,>00
+        END

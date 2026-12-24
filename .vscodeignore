@@ -4,7 +4,10 @@ node_modules/**
 *.vsix
 .vscode-test/**
 package-lock.json
-examples/**
 CLAUDE.md
 CLAUDE.local.md
 .claude/**
+kit-build/**
+.github/**
+.gitignore
+release-notes-*.md

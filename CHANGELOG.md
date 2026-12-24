@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.31.5
+
+Help for when you forget what the extension can do, and examples to try it on.
+
+- **New: What can I do?** A list at the top of the side panel with every feature in plain words, in folded groups. Each line shows its key (Mac keys on a Mac) and a click does it. Lines that are not a command, such as F10 to run the next line, tell you how. It fits the computer of the file you are in. **Retro ASM: What can I do? (help)** jumps to it.
+- **New: Retro ASM: Take the tour.** A page of 13 short steps through the main features, each with a button that does the thing and a tick when you have used it. It is also the first line of **What can I do?**. The first time the extension starts, it asks once if you would like it.
+- The tour's step-through button now puts the red dot on the right line for you before it starts the debugger.
+- **The debugger's left-hand panels, explained.** **What can I do?** has a line each for Variables, Watch, Call Stack and Breakpoints: a click takes you to the panel and says how to read it. The tour has a step for them, and so does the README.
+- **Smaller download:** the game kit build files and other files only used for making the extension are no longer inside it.
+- **New: Retro ASM: Open an example.** Pick one and a copy goes into `retro-asm-examples` in your folder. Nothing is ever written over.
+- **New examples:** a first program for each computer, mistakes on purpose (TI-99/4A and Spectrum), side by side with a made-up original, GPL and BBC BASIC.
+- **The examples now come inside the extension.** Before, they were left out of the download.
+- **New: Retro ASM: Open the quick start** shows the quick start inside VS Code.
+- A `.skool` file inside `retro-asm-examples` is not picked up for your own source.
+- **Tested:** all the test suites, with three new ones (`test/examples-test.js`, `test/help-test.js`, `test/tour-test.js`) and new checks in `test/ext-test.js` using a stand-in VS Code. Every `.a99` example except the mistakes one was assembled with xas99 3.6.5, and the GPL one with xga99. The sounds one is data only.
+- **Tried by hand on Windows,** in real VS Code: the tour, its buttons, and the step-through step with its red dot, MAME and the real TI ROMs.
+- **Not tested:** every line of **What can I do?** one by one, and the first-time question. sjasmplus, KickAssembler and BeebAsm were not available, so the Spectrum, Next, C64, BBC and BBC BASIC examples have not been built or run.
+
 ## 0.31.4
 
 Keys while debugging a TI-99/4A program. In `kscan-demo.a99`, the first key press stopped at the breakpoint, but after that Continue seemed to do nothing and no other key got through.
