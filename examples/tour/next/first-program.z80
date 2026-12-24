@@ -1,0 +1,44 @@
+; First program for the ZX Spectrum Next (made up, for trying Retro ASM).
+; It paints a coloured bar across row 10, using two of the Next's own instructions.
+;
+; Try it:
+;   - Hold the mouse over NEXTREG, MUL and the number after NEXTREG.
+;   - Select a few lines, right-click, "Explain these lines in plain English".
+;   - Click on "call paint_bar" and look at Registers in the side panel.
+;   - F12 on paint_bar goes to it. Alt+Left (Ctrl+- on a Mac) comes back.
+;   - Read the grey line above paint_bar: who calls it, how big it is.
+;   - Ctrl+Alt+T (Cmd+Alt+T) shows how long each line takes.
+;   - Ctrl+Alt+B (Cmd+Alt+B) builds it with sjasmplus. F5 starts CSpect with it.
+
+        DEVICE ZXSPECTRUMNEXT   ; Build for the Spectrum Next
+        OPT --zxnext            ; Let sjasmplus read the Next's own instructions
+        ORG $8000               ; Put the code at 32768
+
+; @reg B = how many squares are left
+start:  nextreg $07,3           ; Run at 28 MHz
+        ei                      ; Let the 50-times-a-second tick run
+        ld d,10                 ; Row 10
+        ld a,%00010000          ; Red squares
+        ld b,32                 ; The whole width
+        call paint_bar
+stay:   halt                    ; Wait here, so you can see it
+        jr stay
+
+; paint_bar: colour squares along one row of the screen.
+; In: D = the row (0 to 23)
+; In: A = the colour
+; In: B = how many squares
+paint_bar:
+        ld e,32                 ; 32 squares to a row
+        mul d,e                 ; DE = row x 32 (a Next instruction)
+        ld hl,$5800             ; The colours of the screen start here
+        add hl,de               ; HL = the first square of the row
+square: ld (hl),a               ; Colour one square
+        inc hl
+        djnz square             ; Take 1 from B, go again until it is 0
+        ret
+
+        SAVENEX OPEN "first-program.nex",start,$BFFE ; Make a .nex file
+        SAVENEX CORE 3,0,0      ; Needs a Next with core 3.0.0 or newer
+        SAVENEX AUTO            ; Put in the memory the program uses
+        SAVENEX CLOSE

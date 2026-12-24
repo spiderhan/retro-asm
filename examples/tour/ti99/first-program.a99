@@ -1,0 +1,54 @@
+* First program for the TI-99/4A (made up, for trying Retro ASM).
+* It writes a greeting on the screen, then a row of stars under it.
+*
+* Try it:
+*   - Hold the mouse over any word to see what it means.
+*   - Select a few lines, right-click, "Explain these lines in plain English".
+*   - Click on the BL @STARS line and look at Registers in the side panel.
+*   - F12 on PRINT or STARS goes to it. Alt+Left (Ctrl+- on a Mac) comes back.
+*   - Ctrl+Shift+O (Cmd+Shift+O) lists the labels in this file.
+*   - Read the grey line above PRINT and STARS: who calls it, how big it is.
+*   - Ctrl+Alt+T (Cmd+Alt+T) shows how long each line takes.
+*   - Ctrl+Alt+B (Cmd+Alt+B) builds it. F5 builds and starts the emulator.
+*     Or run "Retro ASM: Debug in MAME" and step through it with F10.
+
+       DEF  START               ; The loader looks for START
+       REF  VSBW,VMBW           ; Two helpers that write to the screen
+       AORG >A000               ; Put the program here (the debugger needs this)
+
+; @reg R3 = how many stars
+START  LWPI WRKSPC              ; Use our own 16 registers
+       LIMI 0                   ; Turn off interrupts
+       LI   R0,>0022            ; Row 2, a little way in (32 places to a row)
+       LI   R1,HELLO
+       LI   R2,17               ; How many letters
+       BL   @PRINT
+       LI   R0,>0062            ; Row 4
+       LI   R3,10
+       BL   @STARS
+STAY   LIMI 2                   ; Let the console check FCTN = (QUIT)
+       LIMI 0
+       JMP  STAY                ; Wait here, so you can see it
+
+* PRINT: write some letters on the screen.
+* In: R0 = where on the screen (0 is the top left)
+* In: R1 = the address of the letters
+* In: R2 = how many letters
+PRINT  BLWP @VMBW               ; Copy them all to the screen
+       RT
+
+* STARS: write a row of stars.
+* In: R0 = where on the screen the row starts
+* In: R3 = how many stars (1 or more)
+* Out: R0 = the place just after the last star
+STARS  LI   R1,>2A00            ; >2A is a star. VSBW writes the left half of R1
+STARLP BLWP @VSBW               ; Write one star
+       INC  R0                  ; Move along one place
+       DEC  R3                  ; One fewer to do
+       JNE  STARLP              ; Again until none are left
+       RT
+
+HELLO  TEXT 'HELLO FROM THE TI'
+       EVEN                 ; Start the next thing on an even address
+WRKSPC BSS  32                  ; Room for R0-R15
+       END  START

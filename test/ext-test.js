@@ -6,11 +6,12 @@ const {Position}=mock;
 const ws=fs.mkdtempSync(path.join(os.tmpdir(),'retroasm-'));for(const f of fs.readdirSync(path.join(__dirname,'fixtures')))fs.copyFileSync(path.join(__dirname,'fixtures',f),path.join(ws,f));
 mock.workspace.workspaceFolders=[{uri:mock.Uri.file(ws)}];
 const game=makeDoc(path.join(ws,'game.a99'),'retroasm');const data=makeDoc(path.join(ws,'data.a99'),'retroasm');const mis=makeDoc(path.join(ws,'paddle.a99'),'retroasm');const z=makeDoc(path.join(ws,'z.z80'),'retroasm');
-const state=new Map();const ctx={extensionPath:path.join(__dirname,'..'),subscriptions:[],workspaceState:{get:(k)=>state.get(k),update:async(k,v)=>{state.set(k,v);}}};
+const state=new Map();const everywhere=new Map();const ctx={extensionPath:path.join(__dirname,'..'),subscriptions:[],globalState:{get:(k)=>everywhere.get(k),update:async(k,v)=>{everywhere.set(k,v);}},extension:{packageJSON:require('../package.json')},workspaceState:{get:(k)=>state.get(k),update:async(k,v)=>{state.set(k,v);}}};
 let fails=0;const ok=(name,cond,extra)=>{if(!cond){fails++;console.log('FAIL',name,extra===undefined?'':JSON.stringify(extra));}else console.log('ok  ',name);};
 const at=(doc,needle,sub)=>{const lines=doc.getText().split(/\r?\n/);const l=lines.findIndex(x=>x.includes(needle));return new Position(l,lines[l].indexOf(sub||needle)+1);};
 (async()=>{
- const api=ext.activate(ctx);
+ const offers=[];const info=mock.window.showInformationMessage;mock.window.showInformationMessage=(m,...b)=>{if(/Take the tour/.test(m))offers.push([m,...b]);return info(m);};
+ const api=ext.activate(ctx);await new Promise(r=>setImmediate(r));mock.window.showInformationMessage=info;
  await new Promise(r=>setTimeout(r,500));
  const h=P.Hover.provideHover(game,at(game,'MOVB *R1+,@VDPWD','MOVB'));ok('hover on instruction',h&&h.contents.some(c=>c.value.includes('This line')),h);
  const h2=P.Hover.provideHover(game,at(game,'LI   R1,ZONE_LIST','ZONE_LIST'));ok('hover on label from COPY file',h2&&h2.contents[0].value.includes('ZONE'),h2);
@@ -531,5 +532,89 @@ const at=(doc,needle,sub)=>{const lines=doc.getText().split(/\r?\n/);const l=lin
     ok('TI screen panel: typed keys go to the TI, and only key names it knows',JSON.stringify(got)===JSON.stringify(['q+','q-','off']),got);}
    made[0].emit('screen-end');ok('TI screen panel says when the program has finished',/Finished/.test(pn.sent[pn.sent.length-1].state));}
   ok('adapter answers initialize',got.some(m=>m.type==='response'&&m.command==='initialize'&&m.success),got);ad.adapter.dispose();}
+ // ---- 0.31.5: examples that come with the extension, and the "What can I do?" list ----
+ for(const f of ['examples-test.js','help-test.js','tour-test.js']){const r=require('child_process').spawnSync(process.execPath,[path.join(__dirname,f)],{encoding:'utf8'});const bad=(r.stdout||'').split('\n').filter(l=>l.startsWith('FAIL'));ok('examples, help and tour tests (test/'+f+')',r.status===0,bad.length?bad:(r.stderr||'').slice(0,500));}
+ { const view=mock.__.views['retroAsm.help'];ok('help view is registered',!!view);
+   const settle=()=>new Promise(r=>setTimeout(r,20));
+   const saved={ed:mock.window.activeTextEditor,info:mock.window.showInformationMessage,exec:mock.commands.executeCommand,pick:mock.window.showQuickPick,dlg:mock.window.showOpenDialog,open:mock.workspace.openTextDocument,show:mock.window.showTextDocument,folders:mock.workspace.workspaceFolders};
+   mock.window.activeTextEditor={document:game,selection:new mock.Selection(0,0,0,0)};
+   const top=view.getChildren();const groups=top.filter(g=>g.lines);
+   ok('help view: "Take the tour" first, and it can be clicked without unfolding',top[0].label==='Take the tour'&&view.getTreeItem(top[0]).collapsibleState===mock.TreeItemCollapsibleState.None&&view.getTreeItem(top[0]).command.arguments[0].command==='retroAsm.tour',top[0]);
+   ok('help view gives its groups',groups.length===9&&groups[0].label==='Understand the code'&&groups[8].label==='Examples and guides',groups.map(g=>g.label));
+   ok('help groups are folded, with lines inside',view.getTreeItem(groups[0]).collapsibleState===mock.TreeItemCollapsibleState.Collapsed&&view.getChildren(groups[0]).length>5);
+   const lines=groups.flatMap(g=>view.getChildren(g));const line=(n)=>lines.find(l=>l.label===n);
+   const item=view.getTreeItem(line('Explain these lines in plain English'));
+   const ran=[];mock.commands.executeCommand=async(c,...a)=>{ran.push([c,...a]);};
+   const said=[];mock.window.showInformationMessage=(m)=>{said.push(m);};
+   await C[item.command.command](...item.command.arguments);
+   ok('a click on a help line runs its command',ran.length===1&&ran[0][0]==='retroAsm.explainSelection',ran);
+   await C['retroAsm.helpRun'](line('Run the next line'));
+   ok('a line with no command says how',ran.length===1&&said.length===1&&/F10/.test(said[0]),said);
+   await C['retroAsm.helpRun'](line('Rename a label everywhere'));
+   ok('an editor command puts the cursor back in the code first',ran[1][0]==='workbench.action.focusActiveEditorGroup'&&ran[2][0]==='editor.action.rename',ran);
+   mock.window.activeTextEditor=null;ran.length=0;said.length=0;await C['retroAsm.helpRun'](line('Line up the columns'));
+   ok('with no file open, a line that needs one says so',ran.length===0&&/Click in your assembly file first/.test(said[0]),said);
+   await C['retroAsm.help']();ok('the help command shows the list',ran.some(r=>r[0]==='retroAsm.help.focus'),ran);
+   mock.commands.executeCommand=saved.exec;
+   // opening an example: copied into the folder, never written over
+   const opened=[];mock.workspace.openTextDocument=async(u)=>({uri:u,languageId:'retroasm'});mock.window.showTextDocument=async(d)=>{opened.push(d.uri.fsPath);};
+   const target=path.join(ws,'retro-asm-examples','original','port.a99');
+   await C['retroAsm.openExample']('original');
+   ok('open an example: copies its files and opens the main one',fs.existsSync(target)&&fs.existsSync(path.join(path.dirname(target),'original.skool'))&&opened[0]===target,opened);
+   fs.writeFileSync(target,'mine\n');await C['retroAsm.openExample']('original');
+   ok('open an example: a file already there is left alone',fs.readFileSync(target,'utf8')==='mine\n'&&opened.length===2);
+   let asked=null;mock.window.activeTextEditor={document:z,selection:new mock.Selection(0,0,0,0)};mock.window.showQuickPick=async(items)=>{asked=items;return undefined;};
+   ok('open an example: the pick list starts with the chip of your file',(await C['retroAsm.openExample']())===false&&asked[0].example.chip==='z80'&&asked[0].description,asked&&asked[0]);
+   mock.workspace.workspaceFolders=undefined;let dialogs=0;mock.window.showOpenDialog=async()=>{dialogs++;return undefined;};
+   ok('open an example with no folder: asks for one, and cancel does nothing',(await C['retroAsm.openExample']('sounds'))===false&&dialogs===1&&opened.length===2);
+   const other=fs.mkdtempSync(path.join(os.tmpdir(),'retroasm-pick-'));mock.window.showOpenDialog=async()=>[{fsPath:other}];
+   await C['retroAsm.openExample']('sounds');ok('open an example with no folder: uses the one you choose',fs.existsSync(path.join(other,'retro-asm-examples','sounds','sounds.a99')));
+   const langs=[];mock.languages.setTextDocumentLanguage=async(d,l)=>{langs.push(l);return Object.assign(d,{languageId:l});};mock.workspace.openTextDocument=async(u)=>({uri:u,languageId:'plaintext'});
+   await C['retroAsm.openExample']('tour-c64');ok('open an example: a .asm file is read as assembly without any settings',langs[0]==='retroasm',langs);delete mock.languages.setTextDocumentLanguage;
+   let page=null;mock.commands.executeCommand=async(c,u)=>{if(c==='markdown.showPreviewToSide')page=u;};
+   await C['retroAsm.openQuickStart']();ok('the quick start opens as a page',page&&/Quick start/.test(page.path),page);
+   await settle();
+   Object.assign(mock.window,{activeTextEditor:saved.ed,showInformationMessage:saved.info,showQuickPick:saved.pick,showOpenDialog:saved.dlg,showTextDocument:saved.show});
+   // a tour button: opens beside, goes to the line, runs the command there and ticks the step
+   mock.workspace.workspaceFolders=saved.folders;mock.workspace.openTextDocument=async(u)=>({uri:u,languageId:'retroasm'});
+   let shown=null;mock.window.showTextDocument=async(d,o)=>{shown=o;};ran.length=0;mock.commands.executeCommand=async(c,...a)=>{ran.push([c,...a]);};
+   await C['retroAsm.openExample']('tour-ti99',{tour:'explain',at:'BLWP @VSBW',then:'retroAsm.explainSelection'});
+   const code=fs.readFileSync(path.join(ws,'retro-asm-examples','tour','ti99','first-program.a99'),'utf8').split('\n');
+   ok('tour button: opens beside the tour, on the right line',shown.viewColumn===mock.ViewColumn.Beside&&/^STARLP BLWP @VSBW/.test(code[shown.selection.start.line]),shown);
+   ok('tour button: runs the command, then ticks the step',ran[0][0]==='retroAsm.explainSelection'&&ran[1].join()==='setContext,retroAsm.tourDone.explain,true',ran);
+   ran.length=0;await C['retroAsm.openExample']('tour-ti99',{tour:'x',then:'workbench.action.quit'});
+   ok('tour button: will not run a command that is not on its list',ran.length===1&&ran[0][0]==='setContext',ran);
+   // the step-through button: the red dot goes on first, then the debugger starts
+   const dots=mock.debug.breakpoints;const add=mock.debug.addBreakpoints;mock.debug.addBreakpoints=(l)=>{ran.push(['addBreakpoints',l.length]);add(l);};
+   const press=()=>C['retroAsm.openExample']('debug-keys',{tour:'debug',at:'<== BREAK HERE',dot:true,then:'retroAsm.debug'});
+   dots.length=0;ran.length=0;await press();
+   const keys=path.join(ws,'retro-asm-examples','debugger','kscan-demo.a99');
+   const marked=dots.length===1&&fs.readFileSync(keys,'utf8').split('\n')[dots[0].location.range.start.line];
+   ok('step-through button: one red dot, on the BREAK HERE line of your copy',dots.length===1&&dots[0].location.uri.fsPath===keys&&/BLWP +@VSBW .*<== BREAK HERE/.test(marked),[dots,marked]);
+   ok('step-through button: the dot is there before the debugger starts',ran.map(r=>r[0]).join()==='addBreakpoints,retroAsm.debug,setContext',ran);
+   ran.length=0;await press();
+   ok('step-through button: a second click adds no second dot',dots.length===1&&ran.map(r=>r[0]).join()==='retroAsm.debug,setContext',[dots.length,ran]);
+   delete mock.debug.addBreakpoints;dots.length=0;ran.length=0;await press();
+   ok('step-through button: without addBreakpoints it still starts',dots.length===0&&ran[0][0]==='retroAsm.debug',ran);
+   mock.debug.addBreakpoints=add;
+   // "Open an example" copies the side by side example, and its .skool file is found from there
+   const hit=await C['retroAsm.openOriginal'](0x7B10,target);
+   ok('the copied side by side example finds its .skool file',hit&&hit.file===path.join(path.dirname(target),'original.skool'),hit);
+   ran.length=0;let told='';mock.window.showInformationMessage=async(m)=>{told=m;};
+   const watch=view.getChildren().filter(g=>g.lines).flatMap(g=>g.lines).find(l=>l.label.startsWith('Watch:'));
+   await C['retroAsm.helpRun'](watch);
+   ok('a debugger panel line brings the panel into view, then explains it',ran.length===1&&ran[0][0]==='workbench.debug.action.focusWatchView'&&told===watch.tooltip,[ran,told]);
+   mock.window.showInformationMessage=saved.info;
+   ran.length=0;await C['retroAsm.tour']();
+   ok('the tour command opens the walkthrough',ran.length===1&&ran[0].join()==='workbench.action.openWalkthrough,hanmade.retro-asm#retroAsm.tour,false',ran);
+   ok('first start: the tour was offered once, with two buttons',offers.length===1&&offers[0].join('|')==='New to Retro ASM? Take the tour: about two minutes.|Take the tour|Not now'&&everywhere.get('retroAsm.tourOffered')===true,offers);
+   const memory=new Map();const fresh={globalState:{get:(k)=>memory.get(k),update:async(k,v)=>{memory.set(k,v);}}};
+   let asked2=0;ran.length=0;mock.window.showInformationMessage=async()=>{asked2++;return 'Take the tour';};
+   await api.offerTour(fresh);await api.offerTour(fresh);
+   ok('the offer shows once and not again, and its button starts the tour',asked2===1&&ran.length===1&&ran[0][0]==='workbench.action.openWalkthrough',[asked2,ran]);
+   ok('no globalState: nothing is offered and nothing breaks',(await api.offerTour({}))===false&&asked2===1);
+   Object.assign(mock.window,{showInformationMessage:saved.info,showTextDocument:saved.show});
+   mock.commands.executeCommand=saved.exec;mock.workspace.openTextDocument=saved.open;mock.workspace.workspaceFolders=saved.folders;
+ }
  console.log(fails?`\n${fails} FAILED`:'\nall passed');process.exit(fails?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});

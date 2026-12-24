@@ -1,0 +1,23 @@
+; A made-up SkoolKit disassembly, for trying Retro ASM. It is not from any real program.
+@start=$7B00
+
+@org=$7B00
+; Start
+;
+; Sets the border, then draws the bar.
+@label=Start
+c$7B00 ld a,$02       ; Red
+ $7B02 out ($fe),a    ; Set the border
+ $7B04 call $7B10     ; Draw the bar
+ $7B07 jr $7B07       ; Wait here
+
+; Draw the bar
+;
+; Colours 32 squares along the top of the screen.
+@label=DrawBar
+c$7B10 ld hl,$5800    ; The first square
+ $7B13 ld b,$20       ; 32 squares
+*$7B15 ld (hl),$10    ; Red paper
+ $7B17 inc hl         ;
+ $7B18 djnz $7B15     ;
+ $7B1A ret            ;

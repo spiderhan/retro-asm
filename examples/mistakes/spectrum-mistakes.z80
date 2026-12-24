@@ -1,0 +1,34 @@
+; Mistakes on purpose, for the ZX Spectrum (made up, for trying Retro ASM).
+; Every mistake here gets a wavy underline. Hover over one to read it.
+; The line above each mistake says what to expect. This file will not build.
+;
+; Try it: fix a line and watch its underline go away.
+
+        DEVICE ZXSPECTRUM48
+        ORG $8000
+
+; The jump that is too far comes first: after a line that can't be read,
+; addresses are only a guess, so that check stays quiet.
+
+; Expect: too far away for JR
+        jr faraway
+        ds 200
+faraway:
+        ret
+
+; Expect: isn't an instruction or directive
+start:  lod a,1
+
+; Expect: takes 1 operand, but this line has 2
+        inc a,b
+
+; Expect: No label called nowhere was found
+        jp nowhere
+
+; Expect: can only test NZ, Z, NC or C
+        jr pe,start
+
+; Expect: is defined more than once
+twice:  ret
+; Expect: is defined more than once
+twice:  ret

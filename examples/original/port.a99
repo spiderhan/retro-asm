@@ -1,0 +1,30 @@
+* A made-up port of a made-up Spectrum program to the TI-99/4A (for trying Retro ASM).
+* The comments name addresses in original.skool, which sits beside this file.
+*
+* Try it:
+*   - Hold the mouse over $7B10 in a comment to see the original code there.
+*   - Ctrl+click it (Cmd+click on a Mac) to open original.skool at that line.
+*   - Ctrl+Alt+E (Cmd+Alt+E) explains the routine your cursor is in.
+
+       DEF  START
+       REF  VMBW,VWTR
+       AORG >A000
+
+* START: set the screen colour, then draw the bar (original $7B00).
+START  LWPI WRKSPC
+       LIMI 0
+       LI   R0,>0706            ; Video register 7: a red backdrop (original $7B02)
+       BLWP @VWTR               ; Send it to the video chip
+       BL   @DRAWBR             ; Original $7B04
+STAY   JMP  STAY                ; Original $7B07
+
+* DRAWBR: draw a bar of 32 blocks along the top (original $7B10).
+DRAWBR CLR  R0                  ; The first place on the screen (original $7B10)
+       LI   R1,BAR
+       LI   R2,32               ; 32 places (original $7B13)
+       BLWP @VMBW               ; Original $7B15
+       RT                       ; Original $7B1A
+
+BAR    TEXT '################################'
+WRKSPC BSS  32
+       END  START

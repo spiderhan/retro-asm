@@ -1,0 +1,73 @@
+* Mistakes on purpose, for the TI-99/4A (made up, for trying Retro ASM).
+* Every mistake here gets a wavy underline. Hover over one to read it.
+* The line above each mistake says what to expect. This file will not build.
+*
+* Try it: fix a line and watch its underline go away.
+
+       DEF  START
+WRKSPC EQU  >8300
+
+START  LWPI WRKSPC
+       LIMI 0
+
+* The mistakes that depend on addresses come first: after a line that can't be read,
+* addresses are only a guess, so those checks stay quiet.
+
+* Expect: too far away for JEQ
+       JEQ  FARAWY
+       BSS  300
+FARAWY CLR  R0
+
+ONE    BYTE 1
+TWO    BYTE 2
+* Expect: is on an odd address
+       MOV  @TWO,R1
+
+       TEXT 'ODD'
+* Expect: Put EVEN on the line above it
+LATE
+       CLR  R0
+
+* Expect: isn't an instruction or directive
+       MOVX R1,R2
+
+* Expect: takes 2 operands, but this line has 1
+       MOV  R1
+
+* Expect: No label called NOWHERE was found
+       B    @NOWHERE
+
+* Expect: built-in helper, but it needs a "REF VSBW"
+       BLWP @VSBW
+
+* Expect: space in the middle of the operands
+       MOV  R0,  R1
+
+* Expect: Only one space before this comment
+       CLR  R3 empty the total
+
+* Expect: is defined more than once
+TWICE  CLR  R1
+* Expect: is defined more than once
+TWICE  CLR  R2
+
+       BL   @OUTER
+STAY   JMP  STAY
+
+* OUTER calls INNER, then tries to go back.
+OUTER  CLR  R4
+* Expect: Save R11 first
+       BL   @INNER
+       RT
+
+INNER  CLR  R5
+       RT
+
+* This comment leaves out one of the registers. It gets a blue note, not a warning.
+* Uses R6 only.
+* Expect: but the code also changes
+ADDER  INC  R6
+       INC  R7
+       RT
+
+       END  START

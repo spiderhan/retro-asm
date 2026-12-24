@@ -27,6 +27,12 @@ When everything has a tick, you're done. Nothing needs setting up again.
 
 ## 3. Your first program
 
+**New here?** Press Ctrl+Shift+P and choose **Retro ASM: Take the tour** to click through the features.
+
+**Forget what it can do?** Click the chip icon on the left. **What can I do?** at the top lists every feature, and a click does it. To try things on a ready-made program, choose **Retro ASM: Open an example** (Ctrl+Shift+P).
+
+To write your own:
+
 | Computer | Make a file ending in | Then |
 |---|---|---|
 | TI-99/4A | `.a99` | nothing extra |
@@ -63,7 +69,7 @@ Everything else is in **Ctrl+Shift+P**: type `Retro ASM`. Useful ones: **Show th
 
 ## 5. Find your way around
 
-- **Side panel:** click the chip icon on the bar down the left. It shows your program's size and files, what the current line does, what is in each register, the memory map and the hardware you use.
+- **Side panel:** click the chip icon on the bar down the left. It has the **What can I do?** list, and shows your program's size and files, what the current line does, what is in each register, the memory map and the hardware you use.
 - **Hover:** instructions, labels, numbers, registers and machine routines all explain themselves.
 - **Underlines:** wavy lines are mistakes the extension spotted before the assembler did. Hover to see why.
 

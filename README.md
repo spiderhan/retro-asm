@@ -50,14 +50,47 @@ Each tool is looked for in this order: a file you picked in **Set up tools**, ne
 
 ## What you get
 
+### Take the tour
+
+New here, or forgotten what it does? Press Ctrl+Shift+P and choose **Retro ASM: Take the tour**, or click **Take the tour** at the top of **What can I do?**. It is a page of 13 short steps, using VS Code's own walkthroughs. Each step has a button that does the thing, such as opening the picture editor on an example. The first time the extension starts, it asks once if you would like the tour.
+
+The tour's examples are for the TI-99/4A. Building needs an assembler and an emulator, and stepping through needs MAME and the TI-99/4A system ROMs (see **Set up tools**). With no folder open, a button asks where to put the example.
+
+### What can I do? (the help list)
+
+At the top of the side panel is a list of everything the extension can do, in plain words. It is for when you forget what is there or which key to press. Press Ctrl+Shift+P and choose **Retro ASM: What can I do? (help)** to jump to it.
+
+- The features are in folded groups, such as *Understand the code*, *Build and run* and *Examples and guides*. Each line shows its key, if it has one (Mac keys on a Mac).
+- **Click a line to do it.** Lines that are not a command, such as *Run the next line* (F10) while stepping, tell you how instead. Hold the mouse over any line for a sentence or two on how to use it.
+- It fits the file you are in. Things only one computer can do are shown only for that computer. With no assembly file open, everything is listed and the TI-99/4A ones say so.
+
+### Examples
+
+Small made-up programs to try each feature on. They come with the extension. Choose **Retro ASM: Open an example** (or a line under *Examples and guides* in the help list) and pick one. A copy goes into `retro-asm-examples` in your folder, so you can change it. A file that is already there is never written over. With no folder open you are asked to choose one. Most have a *Try it* note at the top.
+
+| Example | What it shows | In |
+|---|---|---|
+| First program, one for each computer | A short commented program for tooltips, explanations, Registers, go to definition, routine summaries, timings and building | `examples/tour/` |
+| Mistakes on purpose (TI-99/4A and ZX Spectrum) | The wavy underlines, each with a note saying what to expect | `examples/mistakes/` |
+| Side by side with the original | A tiny made-up `.skool` file and a port whose comments name addresses in it | `examples/original/` |
+| Pictures, one for each computer | The picture editor | `examples/sprites/` |
+| Sounds (TI-99/4A) | The sound player | `examples/sounds/` |
+| A whole screen (TI-99/4A) | The screen preview | `examples/screens/` |
+| Debugger programs (TI-99/4A) | Stepping, keys, memory and programs in several blocks | `examples/debugger/` |
+| GPL program (TI-99/4A) | GPL tooltips and the xga99 build | `examples/gpl/` |
+| BBC BASIC with machine code | Tooltips between `[` and `]` in a `.bas` file | `examples/basic/` |
+
+**Retro ASM: Open the quick start** shows `QUICKSTART.md` inside VS Code.
+
 ### File icons
 
 Assembly files get a small orange chip icon in the Explorer and on editor tabs. VS Code shows it when your file icon theme has no icon of its own for these files (the built-in theme doesn't), so other files keep their usual icons. A `.asm` file shows it once it is opened as Retro Assembly (see **Changing the chip**).
 
 ### The side panel
 
-Click the chip icon on the bar down the left of VS Code (or run **Retro ASM: Show the side panel**). It has five parts, each of which can be folded away or dragged into a different order:
+Click the chip icon on the bar down the left of VS Code (or run **Retro ASM: Show the side panel**). It has six parts, each of which can be folded away or dragged into a different order:
 
+- **What can I do?:** every feature in plain words, to click (see above).
 - **Project:** the chip, how big the program is and how much room is left, its files, how many warnings there are, the last build, the biggest routines, and names that nothing uses (often fine, but sometimes a spelling slip or spare code). The buttons at the top build, and build and run.
 - **This line:** follows the cursor. The line in plain English, its address and size, the registers it reads and changes, what the instruction does, which flags it sets and how many cycles it takes, and the routine it is in (how big it is and where it is called from).
 - **Registers:** follows the cursor and answers "what is in my registers right now?". It reads the routine from its top down to your line and lists each register with what it holds (`R0 >0100`, `HL the address of buffer`, `A a copy of B`), the line that put it there (click to go there), and any memory place you stored to (`SCORE ← R1 (>4100)`). A register a jump or loop could have changed is marked *unsure*. Put the cursor on a call (`BL @PRINT`, `CALL put`, `JSR plot`) and it also shows what that routine needs, what you have in those registers now (a warning if nothing has been put there), and which registers it will change, so you know what you would lose. Inside a routine it lists what the routine expects from its caller. It takes the meaning of each register from the comment above the routine (`; In: R1 = the letter to print`, `; Out: R2 = position after`) or from your `; @reg` lines (see below). It works for all four computers. It reads the code; it never runs it, so treat it as a good reminder, not a promise: a routine outside your files (a ROM call) is shown as "not known", and a register set through a table or a calculation is shown as changed rather than guessed.
@@ -197,13 +230,20 @@ This stops your program on a line you choose and lets you step through it one in
 
 **How to use it:**
 1. Put `AORG >A000` (or any address from `>A000` up) before your code. The debugger puts the program in the TI's extra 32K memory, so it needs a fixed address there. Code placed at `>2000` to `>3FFF` should also work (not tried yet). A program with **more than one `AORG`** (say a block at `>A000` and another at `>C000`) is loaded as separate pieces, as long as each piece sits inside `>2000`-`>3FFF` or `>A000`-`>FFFF`.
-2. Click in the gutter beside a line of code to set a breakpoint (a red dot). Only lines that make an instruction can have one; a comment or data line gets a grey dot with a note.
+2. Click in the gutter beside a line of code to set a breakpoint (a red dot). Only lines that make an instruction can have one; a comment or data line gets a grey dot with a note. You don't need a red dot to start: the program still stops on its first instruction. A red dot is how you choose where else to stop.
 3. Press **Ctrl+Shift+P** and run **Retro ASM: Debug in MAME (TI-99/4A)** (or use **Run and Debug** and pick *Retro ASM: TI-99/4A in MAME*). The program is assembled, MAME opens, and the program stops on its first instruction.
 4. Use VS Code's usual buttons: **Continue**, **Step Over** (a `BL` or `BLWP` call is run in one go), **Step Into**, **Step Out** (runs to where the routine returns to) and **Pause**.
 5. The **Variables** panel shows PC, WP, ST, the status flags (L>, A>, EQ, C, OV, OP, X) and R0 to R15. In **Watch** or the Debug Console you can type a register (`R3`), a label (`score` shows the word stored there) or an address (`>8300`).
 6. **Change a register while stopped.** In the Variables panel, double-click a value (or right-click, **Set Value**) and type a new one: `5` (plain numbers are decimal), `>1F` or `0x1F` (hex), or a label (its address). You can change R0 to R15, WP and ST, and flip a status flag by typing `on` or `off`. In the Debug Console you can type `R3 = >1F`, or `@SCORE = 10` to change the word stored at a label or address (`@>8310 = >ABCD`). **PC can't be changed**: the chip has already read its next instruction, so it would run that one anyway. To run from somewhere else, put a breakpoint there and press Continue.
 7. **Break at a name or address.** In the Breakpoints panel (Run and Debug), the **+** on the *Function Breakpoints* heading opens a box. Type a label (`PRINT`), one of the supplied routines (`VSBW`, `VMBW`, `VSBR`, `VMBR`, `VWTR`, `KSCAN`) or an address (`>A000`, `0xA000`) and the program stops when it gets there. This is the way to stop in a routine that has no lines of your own. You can give it a condition or hit count like any breakpoint. `KSCAN` stops at the start of the small wrapper that calls the TI's keyboard routine. Where there is no source line you see the name and address in the Call Stack and the registers as usual.
 8. **Call stack.** The Call Stack panel lists who called the routine you are in. The TI has no real call stack, so this is read from two clues: after `BL` the way back is in R11 (shown as *via R11*, a good guess), and after `BLWP` or `XOP` the old workspace and return address are saved in the new R13 and R14 (exact). Click a caller to see its line and its registers. Older callers are hidden if a routine saved R11 somewhere of its own or called another routine with `BL`: the chip alone can't show those.
+
+**The panels on the left while you debug** (also in **What can I do?**, where a click takes you to the panel):
+
+- **Variables:** what is in the registers right now. Three parts: Registers (PC is where the program is, WP is where R0 to R15 live in memory, ST is the status word), Status flags (on or off) and Workspace (R0-R15). Values are in hex and start with `>`. A byte put in a register with `MOVB` is its first two digits. Double-click a value to change it while stopped (not PC).
+- **Watch:** things to keep an eye on at every stop. Press **+** and type a register (`R3`), a label (shows the word stored there) or an address (`>8300`).
+- **Call Stack:** where the program is now, and who called the routine. The top line is where it is stopped. *via R11* marks a caller worked out from R11 after `BL`, which is a good guess. Click a line to see that place.
+- **Breakpoints:** every red dot you have set. Untick a box to switch one off without removing it. The **+** on *Function Breakpoints* stops at a label or address. A dot with a small `=` has a condition or hit count, so it does not stop every time.
 
 **Try it:** `examples/debugger/` has small made-up programs for checking the debugger. `kscan-demo.a99` shows PRESS A KEY and then each key you press (it uses `KSCAN`, and waits for each key to be let go); `blocks-demo.a99` has its code and its text in two separate blocks of memory; `memory-demo.a99` uses `VSBR` and `VMBR` and lets you change a word in memory from the Debug Console; `lowmem-demo.a99` has its code at `>2000`. Each has a comment saying what you should see and where to put a breakpoint.
 
@@ -381,7 +421,7 @@ Porting a game from another computer? If you have its disassembly as a [SkoolKit
 
 Any `$` followed by four hex digits in a comment counts, as long as the `.skool` file covers that address, so counts like `$1388` (below the start of the program) are left alone. An address in the middle of an instruction or a block of data goes to the line it is part of.
 
-The `.skool` file is found by itself when it sits in the source's folder, in a folder inside it (up to two levels down), or in the folder above. When several turn up together (a game and its loader, say) the biggest is used. To pick one yourself, set `retroAsm.original.skoolFile` to the file (or to the folder holding it).
+The `.skool` file is found by itself when it sits in the source's folder, in a folder inside it (up to two levels down), or in the folder above. A folder of copied examples (`retro-asm-examples`) is not searched this way, so the made-up one there is never taken for yours. When several turn up together (a game and its loader, say) the biggest is used. To pick one yourself, set `retroAsm.original.skoolFile` to the file (or to the folder holding it).
 
 ### Explain a whole routine
 
@@ -555,7 +595,7 @@ GPL is TI's own language. The console runs it one step at a time from GROM (read
 - **What works:** tooltips and a plain-English sentence for every GPL command (about 100, including the screen-drawing ones inside `FMT` ... `FEND`), the memory marks in front of an address (`@` the console's fast memory, `*` an address kept in memory, `V@` video memory, `G@` GROM, `#` a video chip setting, and an offset in brackets such as `V@>0400(@TICKS)`), the names xga99 already knows (`KEY`, `TIMER`, `YPT` ...), colours, the outline, go to definition, find uses, rename, warnings for unknown names and wrong operand counts, letter case and Line up.
 - **Build:** **Retro ASM: Build** runs xga99 (needs Python) and makes a GROM image, `name.gbc`; its error messages are underlined on their lines. There is no run step: a GROM image can't be started on its own. For a cartridge image for MAME, set `retroAsm.build.command` to `python xga99.py -c "${file}"` (with the right path to `xga99.py`).
 - **What is not there:** no Registers panel (GPL has no registers), no timing and no debugger.
-- **Try it:** `test/fixtures/gpl-demo.gpl` is a small made-up GPL file.
+- **Try it:** open the *GPL program* example (`examples/gpl/hello.gpl`).
 
 ## Changing the chip
 
@@ -698,6 +738,9 @@ From the `retro-asm` folder:
 | `node test/case-test.js` | The letter-case change: each chip's rules, what is never changed, labels, every test file giving the same warnings and no more changes on a second run, and the save, Format Document and Shift+Alt+U parts. `node test/ext-test.js` runs it too. |
 | `node test/lineup-test.js` | Lining up and the xas99 conversion: each chip's layout, what is left alone, only the spaces changing (the words, warnings and line count stay the same), a second run changing nothing, your own columns and a bad setting, and the commands. `node test/ext-test.js` runs it too. |
 | `node test/gpl-test.js` | The GPL chip file against a made-up GPL program: no false warnings, the memory marks (`V@`, `G@`, `#`, `*`, offsets) explained, names such as `I/O` and `ROW+` recognised, and the xga99 build command and error messages. Set `XGA99` to the path of `xga99.py` to also build the program with the real xga99. `node test/ext-test.js` runs it too. |
+| `node test/examples-test.js` | The examples that come with the extension: the list matches the files, correct ones give no warnings, the mistake ones give just the warnings their comments promise, and copying never writes over a file. `node test/ext-test.js` runs it too. |
+| `node test/tour-test.js` | The guided tour: every button and tick names a command there is, the examples and lines it opens are there, and each step has its page. `node test/ext-test.js` runs it too. |
+| `node test/help-test.js` | The *What can I do?* list: every command in it exists, its keys are the ones really bound, no command is left out, and lines for one computer are hidden on the others. `node test/ext-test.js` runs it too. |
 | `node test/listing-test.js` | Reading an xas99 listing: which line is at which address, the program's bytes, where it starts. Made-up listing. `node test/ext-test.js` runs it too. |
 | `node test/condition-test.js` | Breakpoint conditions and hit counts: what each one means, and the messages for ones that make no sense. `node test/ext-test.js` runs it too. |
 | `node test/vdp-routines-test.js` | The added VSBW, VMBW, VSBR, VMBR and VWTR routines run on a pretend chip and screen chip, checked against what each is documented to do. `node test/ext-test.js` runs it too. |
@@ -735,6 +778,7 @@ A short list of the big steps. The full details of every release are in `CHANGEL
 
 | Version | What it added |
 |---|---|
+| 0.31.5 | A **What can I do?** help list at the top of the side panel, **Open an example** (small made-up programs for the main features, now included with the extension), and **Take the tour**, a click-through of the features |
 | 0.26 | **Game blocks (early prototype, TI-99/4A):** build a simple game from plain-English blocks, starting from a ready-made *Bat and ball* kit, and get an ordinary `.a99` file |
 | 0.31.4 | **Debugger (TI-99/4A):** type the TI's keys in the TI screen panel, and the key demo now stops once for each press |
 | 0.31.3 | **Debugger (TI-99/4A):** a TI screen panel that is right after every step, a message when a condition or hit count is why a breakpoint didn't stop, and a Step Over fix |

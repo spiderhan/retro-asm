@@ -1,0 +1,50 @@
+; First program for the ZX Spectrum (made up, for trying Retro ASM).
+; It prints a greeting, then a row of stars.
+;
+; Try it:
+;   - Hold the mouse over any word to see what it means.
+;   - Select a few lines, right-click, "Explain these lines in plain English".
+;   - Click on "call print_text" and look at Registers in the side panel.
+;   - F12 on print_text or draw_stars goes to it. Alt+Left (Ctrl+- on a Mac) comes back.
+;   - Ctrl+Shift+O (Cmd+Shift+O) lists the labels in this file.
+;   - Read the grey line above each routine: who calls it, how big it is.
+;   - Ctrl+Alt+T (Cmd+Alt+T) shows how long each line takes.
+;   - Ctrl+Alt+B (Cmd+Alt+B) builds it with sjasmplus. F5 starts Fuse with it.
+
+        DEVICE ZXSPECTRUM48     ; Build for a 48K Spectrum
+        ORG $8000               ; Put the code at 32768
+
+; @reg B = how many stars are left
+start:  ei                      ; Let the Spectrum's 50-times-a-second tick run
+        ld a,2
+        call $1601              ; Print to the main part of the screen
+        ld hl,message
+        call print_text
+        ld b,10
+        call draw_stars
+stay:   halt                    ; Wait here, so you can see it
+        jr stay
+
+; print_text: print letters until a zero byte.
+; In: HL = the address of the letters
+; Out: HL = the address of the zero byte
+print_text:
+        ld a,(hl)               ; The next letter
+        or a                    ; Is it zero?
+        ret z                   ; Yes: finished
+        rst $10                 ; Print it (a routine in the Spectrum's ROM)
+        inc hl
+        jr print_text
+
+; draw_stars: print a row of stars.
+; In: B = how many stars (1 or more)
+draw_stars:
+        ld a,'*'
+        rst $10                 ; Print one star
+        djnz draw_stars         ; Take 1 from B, go again until it is 0
+        ret
+
+message:
+        DEFB "HELLO FROM THE SPECTRUM",13,0
+
+        SAVESNA "first-program.sna",start ; Make a snapshot that starts at start

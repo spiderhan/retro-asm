@@ -4,3 +4,6 @@ node_modules/
 
 # Claude instructions (local only)
 CLAUDE.md
+
+# Copies made by "Open an example"
+retro-asm-examples/

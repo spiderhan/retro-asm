@@ -1,0 +1,52 @@
+\ First program for the BBC Micro (made up, for trying Retro ASM). Written for BeebAsm.
+\ It prints a greeting, then a row of stars.
+\
+\ Try it
+\   - Hold the mouse over any word or number to see what it means.
+\   - Select a few lines, right-click, "Explain these lines in plain English".
+\   - Click on "JSR stars" and look at Registers in the side panel.
+\   - F12 on print_hello or stars goes to it. Alt+Left (Ctrl+- on a Mac) comes back.
+\   - Read the grey line above each routine: who calls it, how big it is.
+\   - Ctrl+Alt+T (Cmd+Alt+T) shows how long each line takes.
+\   - Ctrl+Alt+B (Cmd+Alt+B) builds it. F5 builds and starts BeebEm.
+
+oswrch = &FFEE                  \ The operating system routine that prints one letter
+
+ORG &1900                       \ Where the program goes in memory
+
+\ @reg X = a counter
+.start
+    JSR print_hello
+    LDX #10
+    JSR stars
+    RTS                         \ Back to BASIC (the words stay on screen)
+
+\ print_hello prints the greeting.
+\ Out X = how many letters were printed
+.print_hello
+    LDX #0                      \ Start at the first letter
+.letter
+    LDA message,X
+    BEQ done                    \ A zero marks the end
+    JSR oswrch                  \ Print it
+    INX
+    BNE letter
+.done
+    RTS
+
+\ stars prints a row of stars.
+\ In X = how many stars (1 or more)
+.stars
+    LDA #'*'
+    JSR oswrch
+    DEX                         \ One fewer to do
+    BNE stars                   \ Again until none are left
+    RTS
+
+.message
+    EQUS "HELLO FROM THE BBC"
+    EQUB 13, 10, 0              \ New line, then the end marker
+
+.end
+
+SAVE "FIRST", start, end        \ Put it on the disc, so the disc runs it
