@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.31.6
+
+Pictures in the README. Nothing in the extension itself has changed.
+
+- **New: A quick look**, near the top of the README: 11 screenshots of the main features. They are real pictures of the extension running in VS Code, using the made-up examples and game kit that come with it.
+- The pictures are in `images/screenshots/`. They are left out of the download to keep it small, so the README inside VS Code loads them from GitHub.
+- **Not shown:** the debugger. It needs MAME and the TI-99/4A system ROMs, which were not there when the pictures were taken.
+- **The test suite now passes on Windows.** Six checks failed there because of the tests themselves (Windows line endings, Windows paths and a Linux-only stand-in for BeebAsm), not the extension.
+
 ## 0.31.5
 
 Help for when you forget what the extension can do, and examples to try it on.

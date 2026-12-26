@@ -4,6 +4,22 @@ Tooltips in plain English, proper colours, and quick ways to jump around assembl
 
 New here? **[QUICKSTART.md](QUICKSTART.md)** gets you from install to a built program in ten minutes.
 
+## A quick look
+
+![A TI-99/4A program open in VS Code. The side panel on the left explains the line the cursor is on and lists what each register holds.](images/screenshots/side-panel.png)
+
+*The side panel explains the line you are on, and what is in each register.*
+
+| | |
+|---|---|
+| ![A tooltip for JNE saying what it does, what this exact line does, how long it takes and its address](images/screenshots/hover.png)<br>**Tooltips:** hold the mouse over anything to see what it means | ![A page beside the code with one plain-English sentence for each line of a routine](images/screenshots/explain.png)<br>**Explain a routine:** one plain sentence per line |
+| ![Wavy underlines in the code, with a list of plain-English warnings below](images/screenshots/mistakes.png)<br>**Mistakes caught before you build**, in plain English | ![The memory address to the left of each line and its cycle count to the right](images/screenshots/cycles.png)<br>**Addresses and timings** beside the code |
+| ![A sprite drawn on a grid beside the BYTE lines it is stored in](images/screenshots/picture-editor.png)<br>**Picture editor:** draw, and the numbers in your code change | ![A whole TI-99/4A screen drawn from the tables in the code](images/screenshots/screen-preview.png)<br>**Screen preview** (TI-99/4A) |
+| ![A sound list drawn as a graph of pitch and loudness, with a Play button](images/screenshots/sound-player.png)<br>**Sound player** (TI-99/4A) | ![The blocks panel, with blocks to drag on the left and the game's own blocks on the right](images/screenshots/game-blocks.png)<br>**Game blocks** (early prototype, TI-99/4A) |
+| ![Commodore 64 code with a tooltip for the CHROUT routine](images/screenshots/c64.png)<br>**Commodore 64** | ![ZX Spectrum code with a tooltip for the ROM routine at $1601](images/screenshots/spectrum.png)<br>**ZX Spectrum** |
+
+The code in the pictures is from the made-up examples and the game kit that come with the extension (see **Examples**).
+
 ## Computers it knows
 
 | Computer | Chip | Written the way of | Files it opens by itself | More about it |
@@ -778,6 +794,7 @@ A short list of the big steps. The full details of every release are in `CHANGEL
 
 | Version | What it added |
 |---|---|
+| 0.31.6 | Screenshots of the main features in the README |
 | 0.31.5 | A **What can I do?** help list at the top of the side panel, **Open an example** (small made-up programs for the main features, now included with the extension), and **Take the tour**, a click-through of the features |
 | 0.26 | **Game blocks (early prototype, TI-99/4A):** build a simple game from plain-English blocks, starting from a ready-made *Bat and ball* kit, and get an ordinary `.a99` file |
 | 0.31.4 | **Debugger (TI-99/4A):** type the TI's keys in the TI screen panel, and the key demo now stops once for each press |

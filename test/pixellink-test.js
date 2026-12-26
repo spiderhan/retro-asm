@@ -5,7 +5,7 @@ const mock=require('./mock-vscode');const orig=Module._load;Module._load=functio
 const {loadFile}=require('../lib/dialect');const {Project}=require('../lib/project');const A=require('../lib/analysis');const SC=require('../lib/screen');const PL=require('../lib/pixellink');const T=require('../lib/tools');
 let fails=0;const ok=(name,cond,extra)=>{if(!cond){fails++;console.log('FAIL',name,extra===undefined?'':JSON.stringify(extra));}else console.log('ok  ',name);};
 const dia=(id)=>loadFile(path.join(__dirname,'../dialects',id+'.json'));
-const fx=path.join(__dirname,'fixtures','screen-demo.a99');const TEXT=fs.readFileSync(fx,'utf8');
+const fx=path.join(__dirname,'fixtures','screen-demo.a99');const TEXT=fs.readFileSync(fx,'utf8').replace(/\r\n/g,'\n');
 const proj=(text)=>{const P=new Project();P.set('/x/f',text,dia('tms9900'));return P;};
 const bytesOf=(P,label)=>{const m=P.get('/x/f');return A.dataBlock(P,'/x/f',SC.labelLine(m,label)).bytes;};
 // apply edits ({line,start,end,text}) to text, last first
@@ -61,7 +61,7 @@ fs.writeFileSync(path.join(fake,'pixel_editor.py'),'import sys, time\nprint("Pix
 mock.workspace.workspaceFolders=[{uri:mock.Uri.file(ws)}];
 const opened=[];mock.env={openExternal:async(u)=>{opened.push(String(u&&u.path!==undefined&&u.scheme?u.scheme+':'+u.path:u));return true;},clipboard:{writeText:async()=>{}}};
 const infos=[];const realInfo=mock.window.showInformationMessage;mock.window.showInformationMessage=(m)=>{infos.push(m);return realInfo(m);};
-function liveDoc(file){let text=fs.readFileSync(file,'utf8');const d={uri:mock.Uri.file(file),languageId:'retroasm',isDirty:false,save:async()=>true,getText:()=>text,get lineCount(){return text.split(/\r?\n/).length;},lineAt:(i)=>({text:text.split(/\r?\n/)[i]}),setText:(t)=>{text=t;}};mock.__.docs.push(d);return d;}
+function liveDoc(file){let text=fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n');const d={uri:mock.Uri.file(file),languageId:'retroasm',isDirty:false,save:async()=>true,getText:()=>text,get lineCount(){return text.split(/\r?\n/).length;},lineAt:(i)=>({text:text.split(/\r?\n/)[i]}),setText:(t)=>{text=t;}};mock.__.docs.push(d);return d;}
 const doc=liveDoc(path.join(ws,'game.a99'));
 let steps=0;
 mock.__.applyEdit=async(we)=>{steps++;const lines=doc.getText().split('\n');const list=we.edits.slice().sort((a,b)=>b.range.start.line-a.range.start.line||b.range.start.character-a.range.start.character);
