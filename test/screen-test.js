@@ -5,7 +5,7 @@ const mock=require('./mock-vscode');const orig=Module._load;Module._load=functio
 const {loadFile}=require('../lib/dialect');const {Project}=require('../lib/project');const A=require('../lib/analysis');const SC=require('../lib/screen');const SH=require('../lib/screen-html');
 let fails=0;const ok=(name,cond,extra)=>{if(!cond){fails++;console.log('FAIL',name,extra===undefined?'':JSON.stringify(extra));}else console.log('ok  ',name);};
 const dia=(id)=>loadFile(path.join(__dirname,'../dialects',id+'.json'));
-const fx=path.join(__dirname,'fixtures','screen-demo.a99');const TEXT=fs.readFileSync(fx,'utf8');
+const fx=path.join(__dirname,'fixtures','screen-demo.a99');const TEXT=fs.readFileSync(fx,'utf8').replace(/\r\n/g,'\n');
 const load=(text)=>{const P=new Project();P.set('/x/f',text,dia('tms9900'));const spec=SC.markedScreens(P.get('/x/f'))[0].spec;return {P,spec,g:SC.gather(P,'/x/f',spec,A.dataBlock)};};
 const px=(r,x,y)=>r.pixels[y*SC.WIDTH+x];
 
@@ -138,7 +138,7 @@ ok('an unknown kind is said so',problems(TEXT.replace('ti-bitmap','zx-bitmap')).
 const ext=require('../extension.js');const {providers:PV,commands:C,events,settings}=mock.__;
 const ws=fs.mkdtempSync(path.join(os.tmpdir(),'retroasm-scr-'));fs.copyFileSync(fx,path.join(ws,'screen-demo.a99'));
 mock.workspace.workspaceFolders=[{uri:mock.Uri.file(ws)}];
-function liveDoc(file){let text=fs.readFileSync(file,'utf8');const d={uri:mock.Uri.file(file),languageId:'retroasm',isDirty:false,save:async()=>true,getText:()=>text,get lineCount(){return text.split(/\r?\n/).length;},lineAt:(i)=>({text:text.split(/\r?\n/)[i]}),setText:(t)=>{text=t;}};mock.__.docs.push(d);return d;}
+function liveDoc(file){let text=fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n');const d={uri:mock.Uri.file(file),languageId:'retroasm',isDirty:false,save:async()=>true,getText:()=>text,get lineCount(){return text.split(/\r?\n/).length;},lineAt:(i)=>({text:text.split(/\r?\n/)[i]}),setText:(t)=>{text=t;}};mock.__.docs.push(d);return d;}
 const doc=liveDoc(path.join(ws,'screen-demo.a99'));
 const ctx={extensionPath:path.join(__dirname,'..'),subscriptions:[],workspaceState:{get:()=>undefined,update:async()=>{}}};
 (async()=>{

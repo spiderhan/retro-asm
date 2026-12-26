@@ -11,3 +11,4 @@ kit-build/**
 .github/**
 .gitignore
 release-notes-*.md
+images/screenshots/**

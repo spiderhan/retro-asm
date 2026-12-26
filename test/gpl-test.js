@@ -50,7 +50,7 @@ ok('I/O and ROW+ (names with symbols) are recognised', /Input or output/.test(ho
   const noPy = B.plan(src, settings, 'linux', D);
   ok('GPL with xga99 but no Python: says Python is missing', /Python/.test(noPy.error || ''), noPy);
   const py = touch(path.join(bin, 'python3'));
-  const pl = B.plan(src, settings, 'linux', D);
+  const pl = B.plan(src, settings, process.platform === 'win32' ? 'win32' : 'linux', D);
   ok('xga99 is run with Python on the source file', pl.command === `"${py}" "${tool}" "demo.gpl" --color off` && pl.cwd === work, pl);
   ok('your own build command still wins for GPL', B.plan(src, Object.assign({}, settings, { command: 'echo hi' }), 'linux', D).command === 'echo hi');
   ok('GPL has no emulator step', !B.findRunner(src, settings, 'linux', D));

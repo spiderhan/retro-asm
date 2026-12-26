@@ -414,9 +414,10 @@ const at=(doc,needle,sub)=>{const lines=doc.getText().split(/\r?\n/);const l=lin
     fs.unlinkSync(path.join(ws,'bbcdemo.ssd'));
     { // a whole build through the extension, with a stand-in for BeebAsm that notes what it was given
       fs.writeFileSync(tool,'#!/bin/sh\necho "$@" > beebasm-args.txt\n');fs.chmodSync(tool,0o755);
+      if(process.platform==='win32')fs.writeFileSync(tool+'.cmd','@echo %* > beebasm-args.txt\r\n');   // Windows can't run a shell script, but it runs this for the same name
       const p=at(bbc,'JSR print');mock.window.activeTextEditor={document:bbc,selection:{active:p,start:p,end:p,isEmpty:true}};
       mock.__.warnAnswer='Allow';const r=await C['retroAsm.build']();mock.__.warnAnswer=undefined;
-      const args=fs.existsSync(path.join(ws,'beebasm-args.txt'))?fs.readFileSync(path.join(ws,'beebasm-args.txt'),'utf8'):'';
+      const args=fs.existsSync(path.join(ws,'beebasm-args.txt'))?fs.readFileSync(path.join(ws,'beebasm-args.txt'),'utf8').replace(/"/g,''):'';
       ok('BBC: Build runs BeebAsm with the name from the SAVE line',r===true&&/-i bbcdemo\.6502 -do bbcdemo\.ssd -boot DEMO/.test(args),[r,args]);
       fs.unlinkSync(tool); }
     const real=process.env.BEEBASM;

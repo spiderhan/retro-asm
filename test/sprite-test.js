@@ -63,7 +63,7 @@ const ext=require('../extension.js');const {providers:PV,commands:C,events,setti
 const ws=fs.mkdtempSync(path.join(os.tmpdir(),'retroasm-spr-'));fs.copyFileSync(path.join(ex,'sprites.a99'),path.join(ws,'sprites.a99'));
 mock.workspace.workspaceFolders=[{uri:mock.Uri.file(ws)}];
 // a document whose text can change
-function liveDoc(file){let text=fs.readFileSync(file,'utf8');const d={uri:mock.Uri.file(file),languageId:'retroasm',isDirty:false,save:async()=>true,getText:()=>text,get lineCount(){return text.split(/\r?\n/).length;},lineAt:(i)=>({text:text.split(/\r?\n/)[i]}),setText:(t)=>{text=t;}};mock.__.docs.push(d);return d;}
+function liveDoc(file){let text=fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n');const d={uri:mock.Uri.file(file),languageId:'retroasm',isDirty:false,save:async()=>true,getText:()=>text,get lineCount(){return text.split(/\r?\n/).length;},lineAt:(i)=>({text:text.split(/\r?\n/)[i]}),setText:(t)=>{text=t;}};mock.__.docs.push(d);return d;}
 const doc=liveDoc(path.join(ws,'sprites.a99'));
 let edits=0;
 mock.__.applyEdit=async(we)=>{edits++;const lines=doc.getText().split('\n');const list=we.edits.slice().sort((a,b)=>b.range.start.line-a.range.start.line||b.range.start.character-a.range.start.character);
