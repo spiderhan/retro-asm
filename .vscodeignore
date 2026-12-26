@@ -12,3 +12,5 @@ kit-build/**
 .gitignore
 release-notes-*.md
 images/screenshots/**
+images/clips/**
+*outputs/**

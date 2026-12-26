@@ -6,19 +6,21 @@ New here? **[QUICKSTART.md](QUICKSTART.md)** gets you from install to a built pr
 
 ## A quick look
 
-![A TI-99/4A program open in VS Code. The side panel on the left explains the line the cursor is on and lists what each register holds.](images/screenshots/side-panel.png)
+![Lines of a TI-99/4A program are clicked, and the side panel explains each one and lists what the registers hold](images/clips/side-panel.gif)
 
 *The side panel explains the line you are on, and what is in each register.*
 
 | | |
 |---|---|
-| ![A tooltip for JNE saying what it does, what this exact line does, how long it takes and its address](images/screenshots/hover.png)<br>**Tooltips:** hold the mouse over anything to see what it means | ![A page beside the code with one plain-English sentence for each line of a routine](images/screenshots/explain.png)<br>**Explain a routine:** one plain sentence per line |
-| ![Wavy underlines in the code, with a list of plain-English warnings below](images/screenshots/mistakes.png)<br>**Mistakes caught before you build**, in plain English | ![The memory address to the left of each line and its cycle count to the right](images/screenshots/cycles.png)<br>**Addresses and timings** beside the code |
-| ![A sprite drawn on a grid beside the BYTE lines it is stored in](images/screenshots/picture-editor.png)<br>**Picture editor:** draw, and the numbers in your code change | ![A whole TI-99/4A screen drawn from the tables in the code](images/screenshots/screen-preview.png)<br>**Screen preview** (TI-99/4A) |
-| ![A sound list drawn as a graph of pitch and loudness, with a Play button](images/screenshots/sound-player.png)<br>**Sound player** (TI-99/4A) | ![The blocks panel, with blocks to drag on the left and the game's own blocks on the right](images/screenshots/game-blocks.png)<br>**Game blocks** (early prototype, TI-99/4A) |
-| ![Commodore 64 code with a tooltip for the CHROUT routine](images/screenshots/c64.png)<br>**Commodore 64** | ![ZX Spectrum code with a tooltip for the ROM routine at $1601](images/screenshots/spectrum.png)<br>**ZX Spectrum** |
+| ![Tooltips for a built-in routine, an instruction and a number appear as the mouse moves over them](images/clips/hover.gif)<br>**Tooltips:** hold the mouse over anything to see what it means | ![Six lines are selected, and a page opens with one plain-English sentence for each](images/clips/explain.gif)<br>**Explain a routine:** one plain sentence per line |
+| ![A label is misspelt and gets a wavy underline, the tooltip says why, and fixing it clears the underline](images/clips/mistakes.gif)<br>**Mistakes caught before you build**, in plain English | ![Cycle counts, then memory addresses, appear beside each line](images/clips/cycles.gif)<br>**Timings and addresses** beside the code |
+| ![F12 on a label goes to where it is defined, and Alt+Left comes back](images/clips/jump.gif)<br>**Jump around:** go to a label and back | ![Untidy code is put into straight columns with one key press](images/clips/line-up.gif)<br>**Line up the columns** with one key press |
+| ![A sprite is drawn on a grid and the numbers in the code change, then a number is typed and the picture changes](images/clips/picture-editor.gif)<br>**Picture editor:** draw, and the numbers in your code change | ![A whole screen is drawn from the tables in the code, and changes when the numbers do](images/clips/screen-preview.gif)<br>**Screen preview** (TI-99/4A) |
+| ![A sound list is drawn as a graph of pitch and loudness, and a line moves across it as it plays](images/clips/sound-player.gif)<br>**Sound player** (TI-99/4A) | ![A colour is picked, a block is dragged into the game, and the Code tab shows the assembly](images/clips/game-blocks.gif)<br>**Game blocks** (early prototype, TI-99/4A) |
+| ![The What can I do? list is opened in the side panel, and clicking a line does it](images/clips/help.gif)<br>**What can I do?** Every feature in a list, to click | ![Tooltips on Commodore 64 code](images/clips/c64.gif)<br>**Commodore 64** |
+| ![Tooltips on ZX Spectrum code](images/clips/spectrum.gif)<br>**ZX Spectrum** | ![Tooltips on BBC Micro code](images/clips/bbc.gif)<br>**BBC Micro** |
 
-The code in the pictures is from the made-up examples and the game kit that come with the extension (see **Examples**).
+The code in the clips is made up. Most of it is from the examples and the game kit that come with the extension (see **Examples**). None of the clips have sound. Still pictures of the main features are in `images/screenshots/`.
 
 ## Computers it knows
 
@@ -794,6 +796,7 @@ A short list of the big steps. The full details of every release are in `CHANGEL
 
 | Version | What it added |
 |---|---|
+| 0.31.7 | Short captioned clips of the main features in the README |
 | 0.31.6 | Screenshots of the main features in the README |
 | 0.31.5 | A **What can I do?** help list at the top of the side panel, **Open an example** (small made-up programs for the main features, now included with the extension), and **Take the tour**, a click-through of the features |
 | 0.26 | **Game blocks (early prototype, TI-99/4A):** build a simple game from plain-English blocks, starting from a ready-made *Bat and ball* kit, and get an ordinary `.a99` file |
