@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.31.7
+
+Moving pictures in the README. Nothing in the extension itself has changed.
+
+- **A quick look** in the README now uses 15 short clips with captions in place of the still pictures. They show the real extension running in VS Code.
+- **New in the list:** jumping to a label and back, lining up the columns, **What can I do?** and the BBC Micro.
+- The clips are in `images/clips/` (about 4 MB) and are left out of the download, so the README inside VS Code loads them from GitHub.
+- The still pictures from 0.31.6 are kept in `images/screenshots/`.
+- **Not shown:** building, running and the debugger, which need an assembler and an emulator.
+
 ## 0.31.6
 
 Pictures in the README. Nothing in the extension itself has changed.
